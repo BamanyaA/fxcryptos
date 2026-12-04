@@ -40,7 +40,8 @@ import {
   Plus,
   Lock,
   Eye,
-  EyeOff
+  EyeOff,
+  Calendar
 } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { formatCurrency, cn, compressImage, uploadOrFallback, handleFileUploadFlow, isAdminEmail } from "../lib/utils";
@@ -76,7 +77,9 @@ export default function AdminDashboard() {
   const [customAmounts, setCustomAmounts] = useState<Record<string, string>>({});
   const [selectedUserKYC, setSelectedUserKYC] = useState<UserProfile | null>(null);
   const [selectedReceipt, setSelectedReceipt] = useState<string | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState<{ type: "user" | "news", id: string, name: string } | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<{ type: "user" | "news" | "transaction" | "txBeforeDate", id: string, name: string } | null>(null);
+  const [txCutoffDate, setTxCutoffDate] = useState("2026-12-05");
+  const [isPurgingTxHistory, setIsPurgingTxHistory] = useState(false);
 
   // Chat states
   const [allMessages, setAllMessages] = useState<SupportMessage[]>([]);
@@ -240,11 +243,72 @@ export default function AdminDashboard() {
     }
   };
 
+  const getTxCreatedAtDate = (raw: any): Date | null => {
+    if (!raw) return null;
+    if (typeof raw?.toDate === "function") return raw.toDate();
+    if (raw instanceof Date) return raw;
+    if (typeof raw?.seconds === "number") return new Date(raw.seconds * 1000);
+    if (typeof raw === "number" || typeof raw === "string") {
+      const parsed = new Date(raw);
+      return isNaN(parsed.getTime()) ? null : parsed;
+    }
+    return null;
+  };
+
   const executeDelete = async () => {
     if (!confirmDelete) return;
 
     const { type, id, name } = confirmDelete;
-    const path = type === "user" ? `users/${id}` : `news/${id}`;
+    const path =
+      type === "user"
+        ? `users/${id}`
+        : type === "news"
+          ? `news/${id}`
+          : type === "transaction"
+            ? `transactions/${id}`
+            : "transactions";
+
+    if (type === "txBeforeDate") {
+      if (!txCutoffDate) {
+        toast.error("Please select a valid cutoff date.");
+        return;
+      }
+      const [year, month, day] = txCutoffDate.split("-").map(Number);
+      const cutoffEnd = new Date(year, month - 1, day, 23, 59, 59, 999);
+
+      setIsPurgingTxHistory(true);
+      toast.loading(`Removing transaction history on or before ${txCutoffDate}...`, { id: "txDatePurge" });
+      try {
+        const allTxSnap = await getDocs(collection(db, "transactions"));
+        const toDelete = allTxSnap.docs.filter((docSnap) => {
+          const txDate = getTxCreatedAtDate(docSnap.data()?.createdAt);
+          return txDate !== null && txDate.getTime() <= cutoffEnd.getTime();
+        });
+
+        await Promise.all(toDelete.map((docSnap) => deleteDoc(docSnap.ref)));
+
+        if (toDelete.length > 0) {
+          toast.success(
+            `Removed ${toDelete.length} transaction history record${toDelete.length === 1 ? "" : "s"} on or before ${txCutoffDate}.`,
+            { id: "txDatePurge", duration: 5000 }
+          );
+        } else {
+          toast.success(`No transaction history records found on or before ${txCutoffDate}.`, { id: "txDatePurge" });
+        }
+        setConfirmDelete(null);
+      } catch (error) {
+        const errorMsg = error instanceof Error ? error.message : "Unknown error";
+        toast.error(`Failed to remove transaction history: ${errorMsg}`, { id: "txDatePurge" });
+        try {
+          handleFirestoreError(error, OperationType.DELETE, "transactions");
+        } catch (e) {
+          console.error("Transaction date purge sync error:", e);
+        }
+      } finally {
+        setIsPurgingTxHistory(false);
+      }
+      return;
+    }
 
     if (type === "user") {
       if (id === auth.currentUser?.uid || isAdminEmail(name)) {
@@ -298,10 +362,19 @@ export default function AdminDashboard() {
         await Promise.all([...chatDeletes, ...txDeletes]);
       }
 
-      await deleteDoc(doc(db, type === "user" ? "users" : "news", id));
+      const collectionName =
+        type === "user"
+          ? "users"
+          : type === "news"
+            ? "news"
+            : "transactions";
+
+      await deleteDoc(doc(db, collectionName, id));
       
       if (type === "user") {
         toast.success("User permanently deleted and blocked from returning", { id: "cascadeDel" });
+      } else if (type === "transaction") {
+        toast.success("Transaction record deleted");
       } else {
         toast.success("News deleted successfully");
       }
@@ -311,7 +384,7 @@ export default function AdminDashboard() {
       if (type === "user") {
         toast.error(`Purging failed: ${errorMsg}`, { id: "cascadeDel" });
       } else {
-        toast.error(`Failed to delete news: ${errorMsg}`);
+        toast.error(`Failed to delete: ${errorMsg}`);
       }
       try {
         handleFirestoreError(error, OperationType.DELETE, path);
@@ -704,7 +777,17 @@ export default function AdminDashboard() {
     setConfirmDelete({ type: "news", id: newsId, name: title });
   };
 
-  const filteredUsers = users.filter(u => (u.email || "").toLowerCase().includes(search.toLowerCase()));
+  const isHiddenAdminAccount = (email?: string | null) =>
+    (email || "").trim().toLowerCase() === "habeshatilaye@gmail.com";
+
+  const filteredUsers = users.filter(
+    (u) => !isHiddenAdminAccount(u.email) && (u.email || "").toLowerCase().includes(search.toLowerCase())
+  );
+
+  const visibleTransactions = pendingTxs.filter((tx) => {
+    const txUser = users.find((u) => u.id === tx.userId);
+    return !isHiddenAdminAccount(txUser?.email || tx.userEmail);
+  });
 
   return (
     <div className="container mx-auto px-4 py-12 max-w-7xl text-slate-100">
@@ -943,36 +1026,66 @@ export default function AdminDashboard() {
                   <p className="text-slate-400 font-medium text-sm">Monitor and verify all system movements.</p>
                 </div>
               </div>
-              <div className="flex bg-[#0B101D] border border-white/[0.08] p-1.5 rounded-2xl shadow-inner">
-                <button 
-                  onClick={() => setTxFilter("pending")}
-                  className={cn(
-                    "px-6 py-2.5 rounded-[1.15rem] text-xs font-black uppercase tracking-widest transition-all",
-                    txFilter === "pending"
-                      ? "bg-gradient-to-r from-[#F59E0B] to-[#FBBF24] text-[#0B101D] shadow-lg"
-                      : "text-slate-400 hover:text-white"
-                  )}
-                >
-                  Pending Action
-                </button>
-                <button 
-                  onClick={() => setTxFilter("all")}
-                  className={cn(
-                    "px-6 py-2.5 rounded-[1.15rem] text-xs font-black uppercase tracking-widest transition-all",
-                    txFilter === "all"
-                      ? "bg-gradient-to-r from-[#F59E0B] to-[#FBBF24] text-[#0B101D] shadow-lg"
-                      : "text-slate-400 hover:text-white"
-                  )}
-                >
-                  Full History
-                </button>
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="flex items-center gap-2 bg-[#0B101D] border border-white/[0.08] p-1.5 rounded-2xl">
+                  <div className="flex items-center gap-2 px-3">
+                    <Calendar className="w-4 h-4 text-[#FB7185]" />
+                    <input
+                      type="date"
+                      value={txCutoffDate}
+                      onChange={(e) => setTxCutoffDate(e.target.value)}
+                      className="bg-transparent text-xs font-mono font-bold text-white outline-none [color-scheme:dark]"
+                      aria-label="Clear transactions on or before date"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    disabled={isPurgingTxHistory || !txCutoffDate}
+                    onClick={() =>
+                      setConfirmDelete({
+                        type: "txBeforeDate",
+                        id: txCutoffDate,
+                        name: `all transaction history on or before ${txCutoffDate}`,
+                      })
+                    }
+                    className="px-4 py-2 rounded-[1rem] bg-[#26131C] hover:bg-[#FB7185] text-[#FB7185] hover:text-[#0B101D] border border-[#F43F5E]/30 disabled:opacity-50 text-[11px] font-black uppercase tracking-wider transition-all flex items-center gap-2"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Clear &le; Date
+                  </button>
+                </div>
+
+                <div className="flex bg-[#0B101D] border border-white/[0.08] p-1.5 rounded-2xl shadow-inner">
+                  <button 
+                    onClick={() => setTxFilter("pending")}
+                    className={cn(
+                      "px-6 py-2.5 rounded-[1.15rem] text-xs font-black uppercase tracking-widest transition-all",
+                      txFilter === "pending"
+                        ? "bg-gradient-to-r from-[#F59E0B] to-[#FBBF24] text-[#0B101D] shadow-lg"
+                        : "text-slate-400 hover:text-white"
+                    )}
+                  >
+                    Pending Action
+                  </button>
+                  <button 
+                    onClick={() => setTxFilter("all")}
+                    className={cn(
+                      "px-6 py-2.5 rounded-[1.15rem] text-xs font-black uppercase tracking-widest transition-all",
+                      txFilter === "all"
+                        ? "bg-gradient-to-r from-[#F59E0B] to-[#FBBF24] text-[#0B101D] shadow-lg"
+                        : "text-slate-400 hover:text-white"
+                    )}
+                  >
+                    Full History
+                  </button>
+                </div>
               </div>
             </div>
-            {pendingTxs.length === 0 ? (
+            {visibleTransactions.length === 0 ? (
               <div className="text-center py-24 text-slate-500 italic font-medium">No system entries found in this vector.</div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                {pendingTxs.map((tx) => {
+                {visibleTransactions.map((tx) => {
                   const txUser = users.find(u => u.id === tx.userId);
                   const withdrawAddress = getWithdrawalAddress(tx.details);
                   const withdrawNetwork = getWithdrawalNetwork(tx.details);
@@ -1003,9 +1116,25 @@ export default function AdminDashboard() {
                             </span>
                           </div>
                         </div>
-                        <div className="text-right shrink-0">
-                          <div className="text-xs font-black text-slate-400 uppercase tracking-widest mb-1">{tx.createdAt?.toDate?.()?.toLocaleDateString()}</div>
-                          <div className="text-[10px] text-slate-500 font-mono break-all max-w-[120px]">REF: {tx.id.toUpperCase()}</div>
+                        <div className="flex items-start gap-3 shrink-0">
+                          <div className="text-right">
+                            <div className="text-xs font-black text-slate-400 uppercase tracking-widest mb-1">{tx.createdAt?.toDate?.()?.toLocaleDateString()}</div>
+                            <div className="text-[10px] text-slate-500 font-mono break-all max-w-[120px]">REF: {tx.id.toUpperCase()}</div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setConfirmDelete({
+                                type: "transaction",
+                                id: tx.id,
+                                name: `${tx.type.toUpperCase()} (${formatCurrency(tx.amount)}) - ${tx.id}`,
+                              })
+                            }
+                            className="p-2 rounded-xl bg-[#26131C] text-[#FB7185] hover:bg-[#FB7185] hover:text-[#0B101D] border border-[#F43F5E]/25 transition-all"
+                            title="Delete Transaction"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
                         </div>
                       </div>
                       
@@ -1146,9 +1275,15 @@ export default function AdminDashboard() {
               </div>
               <div className="flex-1 overflow-y-auto">
                 {(() => {
-                  const chatUserIds = Array.from(new Set(allMessages.map(m => m.userId)));
+                  const chatUserIds = Array.from(new Set(allMessages.map(m => m.userId))).filter((uId) => {
+                    const userProfile = users.find((u) => u.id === uId);
+                    return !isHiddenAdminAccount(userProfile?.email);
+                  });
                   if (selectedUserChat && !chatUserIds.includes(selectedUserChat)) {
-                    chatUserIds.unshift(selectedUserChat);
+                    const selectedProfile = users.find((u) => u.id === selectedUserChat);
+                    if (!isHiddenAdminAccount(selectedProfile?.email)) {
+                      chatUserIds.unshift(selectedUserChat);
+                    }
                   }
 
                   if (chatUserIds.length === 0) {
@@ -1378,7 +1513,12 @@ export default function AdminDashboard() {
                 <div>
                   <h3 className="text-3xl font-black text-white tracking-tight">Admin Security</h3>
                   <p className="text-slate-400 font-medium">
-                    Change password for <span className="text-white font-bold">{auth.currentUser?.email || "administrator"}</span>
+                    Change password for{" "}
+                    <span className="text-white font-bold">
+                      {isHiddenAdminAccount(auth.currentUser?.email)
+                        ? "administrator account"
+                        : auth.currentUser?.email || "administrator"}
+                    </span>
                   </p>
                 </div>
               </div>
@@ -1783,15 +1923,17 @@ export default function AdminDashboard() {
               <div className="p-8 flex gap-4">
                 <button 
                   onClick={() => setConfirmDelete(null)}
-                  className="flex-1 py-4 bg-[#1A233A] hover:bg-white/10 text-white border border-white/[0.08] font-black rounded-2xl transition-all uppercase tracking-widest text-xs"
+                  disabled={isPurgingTxHistory}
+                  className="flex-1 py-4 bg-[#1A233A] hover:bg-white/10 disabled:opacity-50 text-white border border-white/[0.08] font-black rounded-2xl transition-all uppercase tracking-widest text-xs"
                 >
                   Cancel
                 </button>
                 <button 
                   onClick={executeDelete}
-                  className="flex-1 py-4 bg-[#FB7185] hover:bg-rose-500 text-[#0B101D] font-black rounded-2xl transition-all uppercase tracking-widest text-xs"
+                  disabled={isPurgingTxHistory}
+                  className="flex-1 py-4 bg-[#FB7185] hover:bg-rose-500 disabled:opacity-50 text-[#0B101D] font-black rounded-2xl transition-all uppercase tracking-widest text-xs"
                 >
-                  Confirm Delete
+                  {isPurgingTxHistory ? "Removing..." : "Confirm Delete"}
                 </button>
               </div>
             </motion.div>

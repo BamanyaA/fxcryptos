@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { auth, db } from "../firebase";
-import { signInWithEmailAndPassword } from "firebase/auth";
+import { signInWithEmailAndPassword, sendPasswordResetEmail } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { toast } from "react-hot-toast";
 import { TrendingUp, Mail, Lock, ArrowRight } from "lucide-react";
@@ -12,6 +12,7 @@ export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const navigate = useNavigate();
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -54,6 +55,24 @@ export default function Login() {
     }
   };
 
+  const handleForgotPassword = async () => {
+    const normalizedEmail = email.trim();
+    if (!normalizedEmail) {
+      toast.error("Please enter your email address first");
+      return;
+    }
+
+    setResetting(true);
+    try {
+      await sendPasswordResetEmail(auth, normalizedEmail);
+      toast.success(`Password reset email sent to ${normalizedEmail}. Check your inbox (and spam folder).`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to send password reset email");
+    } finally {
+      setResetting(false);
+    }
+  };
+
   return (
     <div className="container mx-auto px-4 py-20 flex justify-center min-h-[calc(100vh-10rem)] items-center">
       <motion.div 
@@ -86,7 +105,17 @@ export default function Login() {
           </div>
 
           <div className="space-y-2">
-            <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider ml-1">Password</label>
+            <div className="flex items-center justify-between px-1">
+              <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider">Password</label>
+              <button
+                type="button"
+                onClick={handleForgotPassword}
+                disabled={resetting}
+                className="text-xs font-bold text-[#22C58B] hover:text-emerald-300 disabled:opacity-50 transition-colors"
+              >
+                {resetting ? "Sending..." : "Forgot Password?"}
+              </button>
+            </div>
             <div className="relative group">
               <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500 group-focus-within:text-[#22C58B] transition-colors" />
               <input 
