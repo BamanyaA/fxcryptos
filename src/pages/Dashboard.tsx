@@ -182,10 +182,10 @@ interface DashboardProps {
 const ASSET_DURATIONS = [
   {
     s: 30,
-    r: 10,
+    r: 8,
     min: 1000,
-    max: 4999,
-    rangeLabel: "$1,000 - $4,999 USD",
+    max: 10000,
+    rangeLabel: "$1,000 - $10,000 USD",
     idleClass: "bg-amber-500/10 border-amber-500/25 text-amber-300/90 hover:border-amber-400/50",
     activeClass: "bg-[#272010] border-[#F5B400] text-[#F5B400] shadow-[0_0_16px_rgba(245,180,0,0.22)]",
     subIdleClass: "text-amber-200/80",
@@ -193,10 +193,10 @@ const ASSET_DURATIONS = [
   },
   {
     s: 60,
-    r: 12,
-    min: 5000,
-    max: 9999,
-    rangeLabel: "$5,000 - $9,999 USD",
+    r: 10,
+    min: 11000,
+    max: 20000,
+    rangeLabel: "$11,000 - $20,000 USD",
     idleClass: "bg-emerald-500/10 border-emerald-500/25 text-emerald-300/90 hover:border-emerald-400/50",
     activeClass: "bg-[#0D2524] border-[#22C58B] text-[#22C58B] shadow-[0_0_16px_rgba(34,197,139,0.22)]",
     subIdleClass: "text-emerald-200/80",
@@ -204,10 +204,10 @@ const ASSET_DURATIONS = [
   },
   {
     s: 90,
-    r: 18,
-    min: 10000,
-    max: 24999,
-    rangeLabel: "$10,000 - $24,999 USD",
+    r: 12,
+    min: 22000,
+    max: 30000,
+    rangeLabel: "$22,000 - $30,000 USD",
     idleClass: "bg-cyan-500/10 border-cyan-500/25 text-cyan-300/90 hover:border-cyan-400/50",
     activeClass: "bg-[#0B2230] border-cyan-400 text-cyan-300 shadow-[0_0_16px_rgba(34,211,238,0.22)]",
     subIdleClass: "text-cyan-200/80",
@@ -215,10 +215,10 @@ const ASSET_DURATIONS = [
   },
   {
     s: 120,
-    r: 22,
-    min: 25000,
-    max: 49999,
-    rangeLabel: "$25,000 - $49,999 USD",
+    r: 13,
+    min: 35000,
+    max: 65000,
+    rangeLabel: "$35,000 - $65,000 USD",
     idleClass: "bg-indigo-500/10 border-indigo-500/25 text-indigo-300/90 hover:border-indigo-400/50",
     activeClass: "bg-[#161D3B] border-indigo-400 text-indigo-300 shadow-[0_0_16px_rgba(129,140,248,0.22)]",
     subIdleClass: "text-indigo-200/80",
@@ -226,10 +226,10 @@ const ASSET_DURATIONS = [
   },
   {
     s: 150,
-    r: 27,
-    min: 50000,
+    r: 18,
+    min: 70000,
     max: Infinity,
-    rangeLabel: "$50,000 - Up USD",
+    rangeLabel: "$70,000 - Up USD",
     idleClass: "bg-rose-500/10 border-rose-500/25 text-rose-300/90 hover:border-rose-400/50",
     activeClass: "bg-[#26131C] border-[#FB7185] text-[#FB7185] shadow-[0_0_16px_rgba(251,113,133,0.22)]",
     subIdleClass: "text-rose-200/80",
@@ -2090,7 +2090,7 @@ export default function Dashboard({ user, profile, refreshProfile }: DashboardPr
                       Expected Profit: <span className="text-[#22C58B] font-mono">
                         +{(
                           (parseFloat(tradeAmount) || 0) * 
-                          ((ASSET_DURATIONS.find(d => d.s === selectedDuration)?.r || 10) / 100)
+                          ((ASSET_DURATIONS.find(d => d.s === selectedDuration)?.r ?? ASSET_DURATIONS[0].r) / 100)
                         ).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT
                       </span>
                     </span>
