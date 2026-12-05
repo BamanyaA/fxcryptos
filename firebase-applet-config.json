@@ -1,10 +1,11 @@
+
 {
-  "projectId": "gen-lang-client-0989166365",
-  "appId": "1:726054845158:web:a584b4bd1e970a6cba1927",
-  "apiKey": "AIzaSyB88cvQNpN19U1ctR9xMHxVDAgL2MlycAE",
-  "authDomain": "gen-lang-client-0989166365.firebaseapp.com",
+  "projectId": "fxcryptos-25617",
+  "appId": "1:290801069690:web:4dd49d863bebc9dd59d5c3",
+  "apiKey": "AIzaSyB97gDW0SqfK0grzQjssLhd2bB-k8H-0vU",
+  "authDomain": "fxcryptos-25617.firebaseapp.com",
   "firestoreDatabaseId": "ai-studio-c8f3e60c-02e4-4bf5-80cb-c6429effd97b",
-  "storageBucket": "gen-lang-client-0989166365.firebasestorage.app",
-  "messagingSenderId": "726054845158",
+  "storageBucket": "fxcryptos-25617.firebasestorage.app",
+  "messagingSenderId": "290801069690",
   "measurementId": ""
 }
