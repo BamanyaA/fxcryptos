@@ -798,7 +798,7 @@ export default function AdminDashboard() {
           </div>
           <div>
             <h1 className="text-4xl font-black text-white tracking-tight flex items-center gap-3">
-              Gammix <span className="text-[#22C58B]">Admin</span>
+              Quantum <span className="text-[#22C58B]">Admin</span>
             </h1>
             <p className="text-slate-400 font-medium">Platform control and synchronization hub.</p>
           </div>

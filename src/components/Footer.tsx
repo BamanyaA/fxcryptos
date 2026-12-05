@@ -13,7 +13,7 @@ export default function Footer() {
                 <Globe className="w-6 h-6 text-[#22C58B]" />
               </div>
               <span className="text-2xl font-display font-black text-white tracking-tighter italic">
-                GAMMIX<span className="text-[#22C58B]">TRADE</span>
+                QUANTUM<span className="text-[#22C58B]">TRADE</span>
               </span>
             </div>
             <p className="text-slate-400 text-base max-w-sm leading-relaxed font-medium">
@@ -46,7 +46,7 @@ export default function Footer() {
             <h4 className="text-white font-bold text-xs uppercase tracking-widest">Support</h4>
             <ul className="space-y-3">
               <li>
-                <a href="mailto:support@gammixtrade.com" className="flex items-center gap-2 text-slate-400 hover:text-white text-sm font-medium transition-colors">
+                <a href="mailto:support@quantumtrade.com" className="flex items-center gap-2 text-slate-400 hover:text-white text-sm font-medium transition-colors">
                   <Mail className="w-4 h-4 text-[#22C58B]" />
                   Help Center
                 </a>
@@ -60,7 +60,7 @@ export default function Footer() {
 
         <div className="pt-8 border-t border-white/[0.08] flex flex-col md:flex-row justify-between items-center gap-6">
           <p className="text-slate-500 text-xs font-semibold uppercase tracking-wider">
-            © {new Date().getFullYear()} GAMMIXTRADE GLOBAL LTD. ALL RIGHTS RESERVED.
+            © {new Date().getFullYear()} QUANTUMTRADE GLOBAL LTD. ALL RIGHTS RESERVED.
           </p>
           <div className="flex items-center gap-4 text-xs font-semibold text-slate-400">
             <span className="text-[#22C58B]">SSL Encrypted</span>

@@ -1368,7 +1368,7 @@ export default function Dashboard({ user, profile, refreshProfile }: DashboardPr
           </div>
           
           <div className="flex-1 text-center md:text-left">
-            <h2 className="text-3xl sm:text-4xl font-display font-black text-white mb-2 tracking-tight">{profile?.fullName || "Gammix Trader"}</h2>
+            <h2 className="text-3xl sm:text-4xl font-display font-black text-white mb-2 tracking-tight">{profile?.fullName || "Quantum Trader"}</h2>
             <div className="flex flex-wrap items-center justify-center md:justify-start gap-3 text-xs font-semibold">
                <span className="text-slate-400 font-mono">Node ID: {user?.uid.slice(0, 12)}</span>
                <span className="text-slate-600">·</span>
@@ -2307,7 +2307,7 @@ export default function Dashboard({ user, profile, refreshProfile }: DashboardPr
                   <h3 className="font-display font-bold text-white tracking-tight">VIP Portal</h3>
                   <div className="flex items-center gap-1.5 mt-0.5">
                     <div className="w-2 h-2 bg-[#22C58B] rounded-full animate-pulse" />
-                    <span className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">Gammix Agent Online</span>
+                    <span className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">Quantum Agent Online</span>
                   </div>
                 </div>
               </div>

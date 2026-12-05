@@ -32,7 +32,7 @@ export default function About() {
           Democratizing Financial <br /> Education Through Technology
         </h1>
         <p className="text-xl text-slate-400 leading-relaxed max-w-3xl mx-auto font-medium">
-          GAMMIXTRADE was founded with a simple goal: to provide a safe, engaging, and realistic environment for anyone to learn the complexities of cryptocurrency trading.
+          QUANTUMTRADE was founded with a simple goal: to provide a safe, engaging, and realistic environment for anyone to learn the complexities of cryptocurrency trading.
         </p>
       </motion.div>
 
