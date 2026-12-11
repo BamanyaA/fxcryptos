@@ -183,9 +183,6 @@ const ASSET_DURATIONS = [
   {
     s: 30,
     r: 8,
-    min: 1000,
-    max: 10000,
-    rangeLabel: "$1,000 - $10,000 USD",
     idleClass: "bg-amber-500/10 border-amber-500/25 text-amber-300/90 hover:border-amber-400/50",
     activeClass: "bg-[#272010] border-[#F5B400] text-[#F5B400] shadow-[0_0_16px_rgba(245,180,0,0.22)]",
     subIdleClass: "text-amber-200/80",
@@ -194,9 +191,6 @@ const ASSET_DURATIONS = [
   {
     s: 60,
     r: 10,
-    min: 11000,
-    max: 20000,
-    rangeLabel: "$11,000 - $20,000 USD",
     idleClass: "bg-emerald-500/10 border-emerald-500/25 text-emerald-300/90 hover:border-emerald-400/50",
     activeClass: "bg-[#0D2524] border-[#22C58B] text-[#22C58B] shadow-[0_0_16px_rgba(34,197,139,0.22)]",
     subIdleClass: "text-emerald-200/80",
@@ -205,9 +199,6 @@ const ASSET_DURATIONS = [
   {
     s: 90,
     r: 12,
-    min: 22000,
-    max: 30000,
-    rangeLabel: "$22,000 - $30,000 USD",
     idleClass: "bg-cyan-500/10 border-cyan-500/25 text-cyan-300/90 hover:border-cyan-400/50",
     activeClass: "bg-[#0B2230] border-cyan-400 text-cyan-300 shadow-[0_0_16px_rgba(34,211,238,0.22)]",
     subIdleClass: "text-cyan-200/80",
@@ -216,9 +207,6 @@ const ASSET_DURATIONS = [
   {
     s: 120,
     r: 13,
-    min: 35000,
-    max: 65000,
-    rangeLabel: "$35,000 - $65,000 USD",
     idleClass: "bg-indigo-500/10 border-indigo-500/25 text-indigo-300/90 hover:border-indigo-400/50",
     activeClass: "bg-[#161D3B] border-indigo-400 text-indigo-300 shadow-[0_0_16px_rgba(129,140,248,0.22)]",
     subIdleClass: "text-indigo-200/80",
@@ -227,9 +215,6 @@ const ASSET_DURATIONS = [
   {
     s: 150,
     r: 18,
-    min: 70000,
-    max: Infinity,
-    rangeLabel: "$70,000 - Up USD",
     idleClass: "bg-rose-500/10 border-rose-500/25 text-rose-300/90 hover:border-rose-400/50",
     activeClass: "bg-[#26131C] border-[#FB7185] text-[#FB7185] shadow-[0_0_16px_rgba(251,113,133,0.22)]",
     subIdleClass: "text-rose-200/80",
@@ -681,14 +666,9 @@ export default function Dashboard({ user, profile, refreshProfile }: DashboardPr
     toast.success("Address copied!");
   };
 
-  const validateTradeTierAmount = (amount: number, durationSeconds: number) => {
+  const validateTradeTierAmount = (amount: number, _durationSeconds: number) => {
     if (isNaN(amount) || amount <= 0) {
       toast.error("Please enter a valid amount");
-      return false;
-    }
-    const tier = ASSET_DURATIONS.find(d => d.s === durationSeconds) || ASSET_DURATIONS[0];
-    if (amount < tier.min || (tier.max !== Infinity && amount > tier.max)) {
-      toast.error(`For ${tier.s}s (${tier.r}%), trade amount must be ${tier.rangeLabel}`);
       return false;
     }
     if (!profile || profile.balance < amount) {
@@ -2042,8 +2022,8 @@ export default function Dashboard({ user, profile, refreshProfile }: DashboardPr
 
               <div className="space-y-5">
                 <div>
-                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-2.5">Time & Investment Tiers</label>
-                  <div className="space-y-2">
+                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-2.5">Trade Duration</label>
+                  <div className="grid grid-cols-5 gap-2">
                     {ASSET_DURATIONS.map((dur) => {
                       const isSelected = selectedDuration === dur.s;
                       return (
@@ -2051,26 +2031,18 @@ export default function Dashboard({ user, profile, refreshProfile }: DashboardPr
                           key={dur.s}
                           onClick={() => setSelectedDuration(dur.s)}
                           className={cn(
-                            "w-full px-4 py-3 rounded-xl border transition-all flex items-center justify-between gap-3 tabular-nums",
+                            "aspect-square w-full rounded-xl border transition-all flex flex-col items-center justify-center gap-1 tabular-nums p-1.5",
                             isSelected
-                              ? `${dur.activeClass} scale-[1.01]`
+                              ? `${dur.activeClass} scale-[1.03]`
                               : dur.idleClass
                           )}
                         >
-                          <div className="flex items-center gap-2.5">
-                            <span className="text-sm font-mono font-black">{dur.s}s</span>
-                            <span className={cn(
-                              "text-xs font-bold px-2 py-0.5 rounded-md bg-white/[0.06]",
-                              isSelected ? dur.subActiveClass : dur.subIdleClass
-                            )}>
-                              {dur.r}%
-                            </span>
-                          </div>
+                          <span className="text-sm font-mono font-black leading-none">{dur.s}s</span>
                           <span className={cn(
-                            "text-xs font-mono font-bold",
+                            "text-[11px] font-bold px-1.5 py-0.5 rounded-md bg-white/[0.06] leading-none",
                             isSelected ? dur.subActiveClass : dur.subIdleClass
                           )}>
-                            {dur.rangeLabel}
+                            {dur.r}%
                           </span>
                         </button>
                       );
@@ -2080,12 +2052,7 @@ export default function Dashboard({ user, profile, refreshProfile }: DashboardPr
 
                 <div>
                   <div className="flex flex-wrap justify-between items-end gap-2 mb-2">
-                    <div className="flex items-center gap-2">
-                      <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Trade Value (USDT)</label>
-                      <span className="text-[11px] font-bold text-[#F5B400]">
-                        LIMIT: {(ASSET_DURATIONS.find(d => d.s === selectedDuration) || ASSET_DURATIONS[0]).rangeLabel}
-                      </span>
-                    </div>
+                    <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Trade Value (USDT)</label>
                     <span className="text-xs font-bold text-slate-400 tabular-nums">
                       Expected Profit: <span className="text-[#22C58B] font-mono">
                         +{(
