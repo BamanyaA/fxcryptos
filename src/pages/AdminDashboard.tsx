@@ -96,6 +96,7 @@ export default function AdminDashboard() {
   const [isPostingNews, setIsPostingNews] = useState(false);
   const [isCleaning, setIsCleaning] = useState(false);
   const [isSyncingUsers, setIsSyncingUsers] = useState(false);
+  const [togglingTradeUserId, setTogglingTradeUserId] = useState<string | null>(null);
   const [hasAutoSynced, setHasAutoSynced] = useState(false);
   const [hasLoadedUsers, setHasLoadedUsers] = useState(false);
 
@@ -228,11 +229,13 @@ export default function AdminDashboard() {
   };
 
   const handleToggleTradeAction = async (user: UserProfile) => {
+    if (togglingTradeUserId === user.id) return;
+    setTogglingTradeUserId(user.id);
     try {
-      const currentAction = user.tradeAction ?? true; // Default to true if not set
+      const currentAction = user.tradeAction !== false; // Default ON (true) if unset
       const nextAction = !currentAction;
       await updateDoc(doc(db, "users", user.id), { tradeAction: nextAction });
-      toast.success(`User trade outcome set to ${nextAction ? "PROFIT" : "LOSS"}`);
+      toast.success(`User trade outcome set to ${nextAction ? "WIN (ON)" : "LOSS (OFF)"}`);
     } catch (error) {
       toast.error("Failed to update trade action: " + (error instanceof Error ? error.message : "Unknown error"));
       try {
@@ -240,6 +243,8 @@ export default function AdminDashboard() {
       } catch (e) {
         console.error("Trade action update sync error:", e);
       }
+    } finally {
+      setTogglingTradeUserId(null);
     }
   };
 
@@ -981,9 +986,12 @@ export default function AdminDashboard() {
                             <div className="flex items-center gap-4">
                               <div className="flex flex-col items-center gap-1">
                                 <button
+                                  type="button"
+                                  disabled={togglingTradeUserId === u.id}
                                   onClick={() => handleToggleTradeAction(u)}
+                                  title={(u.tradeAction ?? true) ? "ON: Trades WIN — click to switch OFF (LOSS)" : "OFF: Trades LOSE — click to switch ON (WIN)"}
                                   className={cn(
-                                    "relative inline-flex h-6 w-11 items-center rounded-full transition-all focus:outline-none shadow-inner",
+                                    "relative inline-flex h-6 w-11 items-center rounded-full transition-all focus:outline-none shadow-inner disabled:opacity-60",
                                     (u.tradeAction ?? true) ? "bg-[#22C58B]" : "bg-[#FB7185]"
                                   )}
                                 >
@@ -995,10 +1003,10 @@ export default function AdminDashboard() {
                                   />
                                 </button>
                                 <span className={cn(
-                                  "text-[8px] font-black uppercase tracking-[0.2em]",
+                                  "text-[8px] font-black uppercase tracking-[0.15em] whitespace-nowrap",
                                   (u.tradeAction ?? true) ? "text-[#22C58B]" : "text-[#FB7185]"
                                 )}>
-                                  {(u.tradeAction ?? true) ? "On" : "Off"}
+                                  {(u.tradeAction ?? true) ? "On (Win)" : "Off (Loss)"}
                                 </span>
                               </div>
                               <button 
