@@ -182,7 +182,10 @@ interface DashboardProps {
 const ASSET_DURATIONS = [
   {
     s: 30,
-    r: 8,
+    r: 5,
+    min: 100,
+    max: 999,
+    rangeLabel: "$100–$999",
     idleClass: "bg-amber-500/10 border-amber-500/25 text-amber-300/90 hover:border-amber-400/50",
     activeClass: "bg-[#272010] border-[#F5B400] text-[#F5B400] shadow-[0_0_16px_rgba(245,180,0,0.22)]",
     subIdleClass: "text-amber-200/80",
@@ -191,6 +194,9 @@ const ASSET_DURATIONS = [
   {
     s: 60,
     r: 10,
+    min: 1000,
+    max: 4999,
+    rangeLabel: "$1K–$4,999",
     idleClass: "bg-emerald-500/10 border-emerald-500/25 text-emerald-300/90 hover:border-emerald-400/50",
     activeClass: "bg-[#0D2524] border-[#22C58B] text-[#22C58B] shadow-[0_0_16px_rgba(34,197,139,0.22)]",
     subIdleClass: "text-emerald-200/80",
@@ -198,7 +204,10 @@ const ASSET_DURATIONS = [
   },
   {
     s: 90,
-    r: 12,
+    r: 13,
+    min: 5000,
+    max: 9999,
+    rangeLabel: "$5K–$9,999",
     idleClass: "bg-cyan-500/10 border-cyan-500/25 text-cyan-300/90 hover:border-cyan-400/50",
     activeClass: "bg-[#0B2230] border-cyan-400 text-cyan-300 shadow-[0_0_16px_rgba(34,211,238,0.22)]",
     subIdleClass: "text-cyan-200/80",
@@ -206,7 +215,10 @@ const ASSET_DURATIONS = [
   },
   {
     s: 120,
-    r: 13,
+    r: 16,
+    min: 10000,
+    max: 24999,
+    rangeLabel: "$10K–$24,999",
     idleClass: "bg-indigo-500/10 border-indigo-500/25 text-indigo-300/90 hover:border-indigo-400/50",
     activeClass: "bg-[#161D3B] border-indigo-400 text-indigo-300 shadow-[0_0_16px_rgba(129,140,248,0.22)]",
     subIdleClass: "text-indigo-200/80",
@@ -214,7 +226,54 @@ const ASSET_DURATIONS = [
   },
   {
     s: 150,
-    r: 18,
+    r: 20,
+    min: 25000,
+    max: 49999,
+    rangeLabel: "$25K–$49,999",
+    idleClass: "bg-violet-500/10 border-violet-500/25 text-violet-300/90 hover:border-violet-400/50",
+    activeClass: "bg-[#1F1638] border-violet-400 text-violet-300 shadow-[0_0_16px_rgba(167,139,250,0.22)]",
+    subIdleClass: "text-violet-200/80",
+    subActiveClass: "text-violet-300"
+  },
+  {
+    s: 180,
+    r: 25,
+    min: 50000,
+    max: 99999,
+    rangeLabel: "$50K–$99,999",
+    idleClass: "bg-fuchsia-500/10 border-fuchsia-500/25 text-fuchsia-300/90 hover:border-fuchsia-400/50",
+    activeClass: "bg-[#2A1432] border-fuchsia-400 text-fuchsia-300 shadow-[0_0_16px_rgba(232,121,249,0.22)]",
+    subIdleClass: "text-fuchsia-200/80",
+    subActiveClass: "text-fuchsia-300"
+  },
+  {
+    s: 210,
+    r: 30,
+    min: 100000,
+    max: 299999,
+    rangeLabel: "$100K–$299,999",
+    idleClass: "bg-sky-500/10 border-sky-500/25 text-sky-300/90 hover:border-sky-400/50",
+    activeClass: "bg-[#0B2235] border-sky-400 text-sky-300 shadow-[0_0_16px_rgba(56,189,248,0.22)]",
+    subIdleClass: "text-sky-200/80",
+    subActiveClass: "text-sky-300"
+  },
+  {
+    s: 240,
+    r: 40,
+    min: 300000,
+    max: 499999,
+    rangeLabel: "$300K–$499,999",
+    idleClass: "bg-orange-500/10 border-orange-500/25 text-orange-300/90 hover:border-orange-400/50",
+    activeClass: "bg-[#2B190D] border-orange-400 text-orange-300 shadow-[0_0_16px_rgba(251,146,60,0.22)]",
+    subIdleClass: "text-orange-200/80",
+    subActiveClass: "text-orange-300"
+  },
+  {
+    s: 270,
+    r: 50,
+    min: 500000,
+    max: null as number | null,
+    rangeLabel: "$500K+",
     idleClass: "bg-rose-500/10 border-rose-500/25 text-rose-300/90 hover:border-rose-400/50",
     activeClass: "bg-[#26131C] border-[#FB7185] text-[#FB7185] shadow-[0_0_16px_rgba(251,113,133,0.22)]",
     subIdleClass: "text-rose-200/80",
@@ -666,9 +725,25 @@ export default function Dashboard({ user, profile, refreshProfile }: DashboardPr
     toast.success("Address copied!");
   };
 
-  const validateTradeTierAmount = (amount: number, _durationSeconds: number) => {
+  const getTierForAmount = (amount: number) => {
+    if (isNaN(amount) || amount < ASSET_DURATIONS[0].min) return null;
+    return ASSET_DURATIONS.find(
+      (tier) => amount >= tier.min && (tier.max === null || amount <= tier.max)
+    ) || null;
+  };
+
+  const validateTradeTierAmount = (amount: number, durationSeconds: number) => {
     if (isNaN(amount) || amount <= 0) {
       toast.error("Please enter a valid amount");
+      return false;
+    }
+    const tier = ASSET_DURATIONS.find((d) => d.s === durationSeconds) || ASSET_DURATIONS[0];
+    if (amount < tier.min) {
+      toast.error(`Minimum trade for ${tier.s}s (${tier.r}%) is $${tier.min.toLocaleString("en-US")}`);
+      return false;
+    }
+    if (tier.max !== null && amount > tier.max) {
+      toast.error(`Maximum trade for ${tier.s}s (${tier.r}%) is $${tier.max.toLocaleString("en-US")}`);
       return false;
     }
     if (!profile || profile.balance < amount) {
@@ -2022,27 +2097,33 @@ export default function Dashboard({ user, profile, refreshProfile }: DashboardPr
 
               <div className="space-y-5">
                 <div>
-                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-2.5">Trade Duration</label>
-                  <div className="grid grid-cols-5 gap-2">
+                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-2.5">Trade Duration & Return Tiers</label>
+                  <div className="grid grid-cols-3 gap-2">
                     {ASSET_DURATIONS.map((dur) => {
                       const isSelected = selectedDuration === dur.s;
                       return (
                         <button
                           key={dur.s}
+                          type="button"
                           onClick={() => setSelectedDuration(dur.s)}
                           className={cn(
-                            "aspect-square w-full rounded-xl border transition-all flex flex-col items-center justify-center gap-1 tabular-nums p-1.5",
+                            "rounded-xl border transition-all flex flex-col items-center justify-center gap-1 tabular-nums py-2.5 px-2",
                             isSelected
-                              ? `${dur.activeClass} scale-[1.03]`
+                              ? `${dur.activeClass} scale-[1.02]`
                               : dur.idleClass
                           )}
                         >
-                          <span className="text-sm font-mono font-black leading-none">{dur.s}s</span>
-                          <span className={cn(
-                            "text-[11px] font-bold px-1.5 py-0.5 rounded-md bg-white/[0.06] leading-none",
-                            isSelected ? dur.subActiveClass : dur.subIdleClass
-                          )}>
-                            {dur.r}%
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-sm font-mono font-black leading-none">{dur.s}s</span>
+                            <span className={cn(
+                              "text-[11px] font-bold px-1.5 py-0.5 rounded-md bg-white/[0.06] leading-none",
+                              isSelected ? dur.subActiveClass : dur.subIdleClass
+                            )}>
+                              {dur.r}%
+                            </span>
+                          </div>
+                          <span className="text-[10px] font-semibold text-slate-300/80 leading-none">
+                            {dur.rangeLabel}
                           </span>
                         </button>
                       );
@@ -2066,11 +2147,34 @@ export default function Dashboard({ user, profile, refreshProfile }: DashboardPr
                     <input 
                       type="number"
                       value={tradeAmount}
-                      onChange={(e) => setTradeAmount(e.target.value)}
-                      placeholder="0.00"
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setTradeAmount(val);
+                        const parsed = parseFloat(val);
+                        const matchedTier = getTierForAmount(parsed);
+                        if (matchedTier) {
+                          setSelectedDuration(matchedTier.s);
+                        }
+                      }}
+                      placeholder={`Min $${(ASSET_DURATIONS.find(d => d.s === selectedDuration)?.min ?? ASSET_DURATIONS[0].min).toLocaleString("en-US")}`}
                       className="w-full bg-[#0B101D] border border-white/10 rounded-xl px-5 py-4 text-white font-black text-lg focus:ring-2 focus:ring-[#22C58B]/30 focus:border-[#22C58B] outline-none transition-all font-mono placeholder:text-slate-600"
                     />
                   </div>
+                  {(() => {
+                    const activeTier = ASSET_DURATIONS.find(d => d.s === selectedDuration) || ASSET_DURATIONS[0];
+                    return (
+                      <div className="mt-2 flex items-center justify-between text-[11px] font-semibold text-slate-400 tabular-nums">
+                        <span>
+                          Tier Range: <span className="text-slate-200 font-mono">
+                            ${activeTier.min.toLocaleString("en-US")}{activeTier.max !== null ? ` – $${activeTier.max.toLocaleString("en-US")}` : "+"}
+                          </span>
+                        </span>
+                        <span>
+                          Return: <span className="text-[#22C58B] font-mono">{activeTier.r}%</span>
+                        </span>
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 <div className="flex justify-between items-center text-xs font-bold uppercase tracking-wider text-slate-400 tabular-nums">
@@ -2135,6 +2239,12 @@ export default function Dashboard({ user, profile, refreshProfile }: DashboardPr
                  <div className="flex justify-between font-bold text-sm">
                     <span className="text-slate-400">Duration</span>
                     <span className="text-[#F5B400] font-mono">{selectedDuration}s</span>
+                 </div>
+                 <div className="flex justify-between font-bold text-sm">
+                    <span className="text-slate-400">Return Rate</span>
+                    <span className="text-[#22C58B] font-mono">
+                      {(ASSET_DURATIONS.find(d => d.s === selectedDuration)?.r ?? ASSET_DURATIONS[0].r)}%
+                    </span>
                  </div>
               </div>
 
