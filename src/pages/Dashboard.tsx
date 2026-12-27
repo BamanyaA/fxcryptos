@@ -38,7 +38,8 @@ import {
   Lock,
   User as UserIcon,
   ShieldCheck,
-  LogOut
+  LogOut,
+  Wallet
 } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { formatCurrency, cn, compressImage, uploadOrFallback, handleFileUploadFlow, isAdminEmail } from "../lib/utils";
@@ -282,7 +283,7 @@ const ASSET_DURATIONS = [
 ];
 
 export default function Dashboard({ user, profile, refreshProfile }: DashboardProps) {
-  const [activeTab, setActiveTab] = useState<"home" | "trading" | "news" | "personal">("home");
+  const [activeTab, setActiveTab] = useState<"home" | "markets" | "trade" | "asset" | "you">("home");
   const [activeMarketTab, setActiveMarketTab] = useState<"crypto" | "forex" | "gold" | "stock" | "indices" | "future" | "fund" | "option" | "economy" | "bond">("crypto");
   const [activeTradeSubTab, setActiveTradeSubTab] = useState<"positions" | "history">("positions");
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -1063,7 +1064,7 @@ export default function Dashboard({ user, profile, refreshProfile }: DashboardPr
                 Connect to institutional liquidity pools with real-time analytics and lightning-fast execution on over 200+ instruments.
              </p>
              <button 
-                onClick={() => setActiveTab("trading")}
+                onClick={() => setActiveTab("trade")}
                 className="flex items-center gap-3 px-8 py-4 bg-gradient-to-r from-[#F59E0B] to-[#FBBF24] text-[#0B101D] font-extrabold rounded-2xl hover:brightness-110 transition-all active:scale-95 shadow-[0_6px_22px_rgba(245,158,11,0.3)]"
              >
                 Launch Terminal <ChevronRight className="w-5 h-5" />
@@ -1121,7 +1122,7 @@ export default function Dashboard({ user, profile, refreshProfile }: DashboardPr
                   key={asset.symbol} 
                   onClick={() => {
                     setSelectedAsset(asset);
-                    setActiveTab("trading");
+                    setActiveTab("trade");
                   }}
                   className="border-b border-white/[0.06] last:border-0 hover:bg-[#1A233A] cursor-pointer transition-colors group"
                 >
@@ -1165,12 +1166,119 @@ export default function Dashboard({ user, profile, refreshProfile }: DashboardPr
           </table>
           <div className="p-3 border-t border-white/[0.06] bg-[#101727]">
              <button 
-                onClick={() => setActiveMarketTab("crypto")}
+                onClick={() => setActiveTab("markets")}
                 className="w-full py-3 text-xs font-bold text-slate-400 uppercase tracking-widest hover:text-[#F5B400] transition-colors"
              >
                 Explore Full Market Directory
              </button>
           </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderMarkets = () => (
+    <div className="space-y-6 pb-32 animate-in fade-in duration-500">
+      <div className="px-2 sm:px-6 py-2 flex gap-4">
+        <div className="flex-1 bg-[#131B2E] border border-white/[0.08] rounded-2xl flex items-center px-5 focus-within:ring-2 focus-within:ring-[#22C58B]/40 focus-within:border-[#22C58B]/60 transition-all shadow-lg">
+          <Search className="w-5 h-5 text-slate-400 mr-3" />
+          <input 
+            type="text" 
+            placeholder="Search instruments..." 
+            className="bg-transparent border-none outline-none w-full py-4 text-sm font-medium text-white placeholder:text-slate-500" 
+            value={marketSearch}
+            onChange={(e) => setMarketSearch(e.target.value)}
+          />
+        </div>
+      </div>
+
+      <div className="mx-2 sm:mx-6 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <h3 className="text-xl font-display font-bold text-white flex items-center gap-3">
+            <BarChart2 className="w-6 h-6 text-[#22C58B]" />
+            Markets Directory
+          </h3>
+        </div>
+
+        <div className="flex overflow-x-auto no-scrollbar p-1 bg-[#131B2E] border border-white/[0.08] rounded-xl gap-1">
+          {(["crypto", "forex", "gold", "stock", "indices", "future", "fund", "option", "economy", "bond"] as const).map((tab) => (
+            <button
+              key={tab}
+              onClick={() => setActiveMarketTab(tab)}
+              className={cn(
+                "px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all whitespace-nowrap shrink-0",
+                activeMarketTab === tab ? "bg-gradient-to-r from-[#F59E0B] to-[#FBBF24] text-[#0B101D] shadow-lg" : "text-slate-400 hover:text-white"
+              )}
+            >
+              {tab}
+            </button>
+          ))}
+        </div>
+
+        <div className="bg-[#131B2E] border border-white/[0.08] rounded-[1.75rem] overflow-hidden shadow-2xl">
+          <table className="w-full">
+            <thead>
+              <tr className="border-b border-white/[0.08] bg-[#161F34]">
+                <th className="text-left py-4 px-6 sm:px-8 text-xs font-semibold text-slate-400 uppercase tracking-wider">Instrument</th>
+                <th className="text-right py-4 px-6 sm:px-8 text-xs font-semibold text-slate-400 uppercase tracking-wider">Price / 24h Change</th>
+              </tr>
+            </thead>
+            <tbody>
+              {getMarketAssets().length === 0 ? (
+                <tr>
+                  <td colSpan={2} className="py-16 text-center text-slate-400 text-sm font-medium">
+                    No matching instruments found.
+                  </td>
+                </tr>
+              ) : (
+                getMarketAssets().map((asset) => (
+                  <tr 
+                    key={asset.symbol} 
+                    onClick={() => {
+                      setSelectedAsset(asset);
+                      setActiveTab("trade");
+                    }}
+                    className="border-b border-white/[0.06] last:border-0 hover:bg-[#1A233A] cursor-pointer transition-colors group"
+                  >
+                    <td className="py-4 px-6 sm:px-8">
+                      <div className="flex items-center gap-4">
+                        <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center font-bold text-white shrink-0 overflow-hidden relative shadow-lg group-hover:scale-105 transition-transform", asset.color)}>
+                          <span className="absolute inset-0 flex items-center justify-center text-sm">{asset.icon}</span>
+                          {(asset as any).imageUrl && (
+                            <img 
+                              src={(asset as any).imageUrl} 
+                              alt={asset.name} 
+                              className="absolute inset-0 w-full h-full object-cover transition-opacity duration-300"
+                              onError={(e) => {
+                                (e.currentTarget as HTMLImageElement).style.opacity = '0';
+                              }}
+                            />
+                          )}
+                        </div>
+                        <div>
+                          <div className="font-bold text-white text-base tracking-tight">{asset.name}</div>
+                          <div className="text-xs text-slate-400 font-semibold uppercase tracking-wider">{asset.short}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="py-4 px-6 sm:px-8 text-right">
+                      <div className="flex flex-col items-end tabular-nums">
+                        <div className="text-base font-mono font-bold text-white tracking-tight">
+                          {marketData[asset.symbol]?.price || "0.00"}
+                        </div>
+                        <div className={cn(
+                          "text-xs font-mono font-bold flex items-center gap-1 mt-0.5",
+                          marketData[asset.symbol]?.isUp ? "text-[#22C58B]" : "text-[#FB7185]"
+                        )}>
+                          {marketData[asset.symbol]?.isUp ? "+" : ""}{marketData[asset.symbol]?.change || "0.00"}%
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
@@ -1194,7 +1302,7 @@ export default function Dashboard({ user, profile, refreshProfile }: DashboardPr
             </div>
             <div className="flex gap-4">
               <button 
-                onClick={() => setActiveTab("personal")}
+                onClick={() => setActiveTab("asset")}
                 className="flex-1 py-3.5 bg-gradient-to-r from-[#F59E0B] to-[#FBBF24] hover:brightness-110 text-[#0B101D] font-extrabold rounded-xl shadow-[0_6px_18px_rgba(245,158,11,0.28)] active:scale-95 transition-all uppercase tracking-wider text-xs"
               >
                 Top Up Funds
@@ -1410,6 +1518,97 @@ export default function Dashboard({ user, profile, refreshProfile }: DashboardPr
     </div>
   );
 
+  const renderAsset = () => (
+    <div className="space-y-8 pb-64 animate-in fade-in duration-500">
+      <div className="relative bg-[#131B2E] border border-white/[0.08] rounded-[2rem] overflow-hidden p-8 sm:p-10 mx-2 sm:mx-4 shadow-2xl">
+        <div className="absolute top-0 right-0 p-20 opacity-10 blur-3xl rounded-full bg-[#22C58B] -mr-20 -mt-20 pointer-events-none" />
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+          <div>
+            <div className="text-slate-400 text-xs font-semibold uppercase tracking-wider mb-1 font-mono">Portfolio Value</div>
+            <div className="text-4xl sm:text-5xl font-display font-black text-[#22C58B] tracking-tight tabular-nums">{formatCurrency(profile?.balance || 0)}</div>
+          </div>
+          <div className="text-left sm:text-right">
+            <div className="text-slate-400 text-xs font-semibold uppercase tracking-wider mb-1">Account Status</div>
+            <div className="text-xs font-bold text-[#22C58B] bg-[#0D2524] px-3.5 py-1.5 rounded-xl border border-[#22C58B]/30 inline-block uppercase tracking-wider">
+              {profile?.verificationStatus || "Unverified"}
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-4 mt-10 pt-8 border-t border-white/[0.08] relative z-10">
+          <button 
+            onClick={() => setShowWithdrawModal(true)}
+            className="flex items-center justify-center gap-3 py-4 bg-[#1A233A] hover:bg-[#222E4A] border border-white/10 text-white font-bold uppercase tracking-wider text-xs rounded-2xl transition-all active:scale-95"
+          >
+            <ArrowUpCircle className="w-5 h-5 text-[#FB7185]" /> Withdraw Capital
+          </button>
+          <button 
+            onClick={() => setShowDepositModal(true)}
+            className="flex items-center justify-center gap-3 py-4 bg-gradient-to-r from-[#F59E0B] to-[#FBBF24] hover:brightness-110 text-[#0B101D] font-extrabold uppercase tracking-wider text-xs rounded-2xl shadow-[0_6px_20px_rgba(245,158,11,0.28)] active:scale-95 transition-all"
+          >
+            <ArrowDownCircle className="w-5 h-5" /> Deposit Funds
+          </button>
+        </div>
+      </div>
+
+      <div className="mx-2 sm:mx-4 bg-[#131B2E] border border-white/[0.08] rounded-[2rem] p-6 sm:p-8 shadow-2xl">
+        <div className="flex items-center justify-between mb-6">
+          <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+            <Clock className="w-4 h-4 text-[#F5B400]" />
+            Transaction History
+          </h3>
+          <span className="text-xs font-mono font-bold text-slate-400 tabular-nums">{transactions.length} records</span>
+        </div>
+
+        {transactions.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-20 text-slate-400">
+            <FileText className="w-12 h-12 mb-3 opacity-30" />
+            <span className="text-xs font-bold uppercase tracking-widest">No Transactions Yet</span>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {transactions.map((tx) => {
+              const isPositive = tx.type === "deposit" || (tx.type === "trade" && tx.details?.includes("WIN"));
+              return (
+                <div key={tx.id} className="bg-[#1A233A]/80 p-4 sm:p-5 rounded-2xl border border-white/[0.07] flex items-center justify-between gap-4 hover:bg-[#1E2942] transition-colors">
+                  <div className="flex items-center gap-4 min-w-0">
+                    <div className={cn(
+                      "w-11 h-11 rounded-xl flex items-center justify-center font-bold border shrink-0",
+                      isPositive ? "bg-[#0D2524] border-[#22C58B]/25 text-[#22C58B]" : "bg-[#26131C] border-[#F43F5E]/25 text-[#FB7185]"
+                    )}>
+                      {isPositive ? <ArrowDownCircle className="w-5 h-5" /> : <ArrowUpCircle className="w-5 h-5" />}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="font-display font-bold text-white text-sm sm:text-base capitalize truncate">
+                        {tx.type}{tx.symbol ? ` · ${tx.symbol.split(":").pop()}` : ""}
+                      </div>
+                      <div className="text-xs text-slate-400 font-mono mt-0.5 truncate">
+                        {tx.createdAt?.toDate?.()?.toLocaleString() || "Pending..."}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="text-right tabular-nums shrink-0">
+                    <div className={cn("font-mono font-bold text-sm sm:text-base", isPositive ? "text-[#22C58B]" : "text-[#FB7185]")}>
+                      {isPositive ? "+" : "-"}{formatCurrency(tx.amount)}
+                    </div>
+                    <div className={cn(
+                      "text-[11px] font-semibold uppercase tracking-wider mt-0.5",
+                      tx.status === "completed" ? "text-[#22C58B]" :
+                      tx.status === "pending" ? "text-[#F5B400]" :
+                      "text-[#FB7185]"
+                    )}>
+                      {tx.status}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
   const renderPersonal = () => (
     <div className="space-y-8 pb-64 animate-in fade-in duration-500">
       <div className="relative bg-[#131B2E] border border-white/[0.08] rounded-[2rem] overflow-hidden p-8 sm:p-10 mx-2 sm:mx-4 shadow-2xl">
@@ -1442,21 +1641,6 @@ export default function Dashboard({ user, profile, refreshProfile }: DashboardPr
              <div className="text-slate-400 text-xs font-semibold uppercase tracking-wider mb-1 font-mono">Portfolio Value</div>
              <div className="text-4xl sm:text-5xl font-display font-black text-[#22C58B] tracking-tight tabular-nums">{formatCurrency(profile?.balance || 0)}</div>
           </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-4 mt-10 pt-8 border-t border-white/[0.08] relative z-10">
-          <button 
-            onClick={() => setShowWithdrawModal(true)}
-            className="flex items-center justify-center gap-3 py-4 bg-[#1A233A] hover:bg-[#222E4A] border border-white/10 text-white font-bold uppercase tracking-wider text-xs rounded-2xl transition-all active:scale-95"
-          >
-            <ArrowUpCircle className="w-5 h-5 text-[#FB7185]" /> Withdraw Capital
-          </button>
-          <button 
-            onClick={() => setShowDepositModal(true)}
-            className="flex items-center justify-center gap-3 py-4 bg-gradient-to-r from-[#F59E0B] to-[#FBBF24] hover:brightness-110 text-[#0B101D] font-extrabold uppercase tracking-wider text-xs rounded-2xl shadow-[0_6px_20px_rgba(245,158,11,0.28)] active:scale-95 transition-all"
-          >
-            <ArrowDownCircle className="w-5 h-5" /> Deposit Funds
-          </button>
         </div>
       </div>
 
@@ -1521,7 +1705,7 @@ export default function Dashboard({ user, profile, refreshProfile }: DashboardPr
              <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-5">Account Terminal</h3>
              <div className="space-y-3">
                 <button 
-                  onClick={() => { setActiveTab("trading"); setActiveTradeSubTab("history"); }}
+                  onClick={() => { setActiveTab("trade"); setActiveTradeSubTab("history"); }}
                   className="w-full p-5 bg-[#1A233A] rounded-2xl flex items-center justify-between group hover:bg-[#222E4A] transition-all text-left border border-white/[0.06]"
                 >
                   <div className="flex items-center gap-4">
@@ -1571,38 +1755,40 @@ export default function Dashboard({ user, profile, refreshProfile }: DashboardPr
       <div className="flex-1 flex flex-col pb-40">
         <main className="max-w-[1400px] mx-auto w-full px-3 sm:px-6 lg:px-8 py-6 sm:py-10">
           {activeTab === "home" && renderHome()}
-          {activeTab === "trading" && renderTrading()}
-          {activeTab === "news" && renderNews()}
-          {activeTab === "personal" && renderPersonal()}
+          {activeTab === "markets" && renderMarkets()}
+          {activeTab === "trade" && renderTrading()}
+          {activeTab === "asset" && renderAsset()}
+          {activeTab === "you" && renderPersonal()}
         </main>
       </div>
 
       {/* Bottom Navigation (Reference-matched Midnight Dock with Coral-Purple Active Glow) */}
       <div className="fixed bottom-0 left-0 right-0 bg-[#0F1629]/95 backdrop-blur-2xl border-t border-white/[0.08] z-[40] pb-safe">
-        <div className="max-w-md mx-auto flex items-center justify-between px-4 py-2.5">
+        <div className="max-w-lg mx-auto grid grid-cols-5 items-center px-2 py-2.5">
           {[
             { id: "home", icon: Home, label: "Home" },
-            { id: "trading", icon: BarChart2, label: "Market" },
-            { id: "news", icon: Bell, label: "News" },
-            { id: "personal", icon: UserIcon, label: "You" },
+            { id: "markets", icon: BarChart2, label: "Markets" },
+            { id: "trade", icon: TrendingUp, label: "Trade" },
+            { id: "asset", icon: Wallet, label: "Asset" },
+            { id: "you", icon: UserIcon, label: "You" },
           ].map((item) => {
             const isActive = activeTab === item.id;
             return (
               <button
                 key={item.id}
-                onClick={() => setActiveTab(item.id as any)}
+                onClick={() => setActiveTab(item.id as "home" | "markets" | "trade" | "asset" | "you")}
                 className={cn(
-                  "relative flex flex-col items-center gap-1 py-1 px-3 transition-all duration-200 active:scale-90 min-w-[60px]",
+                  "relative flex flex-col items-center gap-1 py-1 px-1 sm:px-3 transition-all duration-200 active:scale-90",
                   isActive ? "text-[#FB7185]" : "text-slate-400 hover:text-slate-200"
                 )}
               >
                 <div className={cn(
-                  "w-11 h-10 rounded-2xl flex items-center justify-center transition-all duration-200",
+                  "w-10 h-9 sm:w-11 sm:h-10 rounded-2xl flex items-center justify-center transition-all duration-200",
                   isActive ? "nav-active-gradient text-white" : "bg-[#182238]/75 text-slate-400"
                 )}>
                   <item.icon className="w-5 h-5" />
                 </div>
-                <span className={cn("text-[11px] font-semibold tracking-tight", isActive ? "text-[#FB7185]" : "text-slate-400")}>
+                <span className={cn("text-[10px] sm:text-[11px] font-semibold tracking-tight", isActive ? "text-[#FB7185]" : "text-slate-400")}>
                   {item.label}
                 </span>
               </button>

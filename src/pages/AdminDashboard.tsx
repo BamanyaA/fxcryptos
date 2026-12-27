@@ -46,6 +46,17 @@ import {
 import { toast } from "react-hot-toast";
 import { formatCurrency, cn, compressImage, uploadOrFallback, handleFileUploadFlow, isAdminEmail } from "../lib/utils";
 import { motion, AnimatePresence } from "motion/react";
+import { TradingViewWidget } from "../components/TradingViewWidget";
+
+const ADMIN_MARKET_SYMBOLS = [
+  { symbol: "BINANCE:BTCUSDT", label: "BTC/USDT" },
+  { symbol: "BINANCE:ETHUSDT", label: "ETH/USDT" },
+  { symbol: "BINANCE:SOLUSDT", label: "SOL/USDT" },
+  { symbol: "BINANCE:BNBUSDT", label: "BNB/USDT" },
+  { symbol: "BINANCE:XRPUSDT", label: "XRP/USDT" },
+  { symbol: "OANDA:XAUUSD", label: "XAU/USD" },
+  { symbol: "FX:EURUSD", label: "EUR/USD" },
+];
 
 // Helpers to parse withdrawal details
 const getWithdrawalAddress = (details?: string) => {
@@ -72,7 +83,8 @@ export default function AdminDashboard() {
     usdt_address: ""
   });
   const [search, setSearch] = useState("");
-  const [activeTab, setActiveTab] = useState<"users" | "transactions" | "settings" | "support" | "news">("users");
+  const [activeTab, setActiveTab] = useState<"home" | "markets" | "trade" | "asset" | "you">("home");
+  const [selectedMarketSymbol, setSelectedMarketSymbol] = useState<string>(ADMIN_MARKET_SYMBOLS[0].symbol);
   const [txFilter, setTxFilter] = useState<"pending" | "all">("pending");
   const [customAmounts, setCustomAmounts] = useState<Record<string, string>>({});
   const [selectedUserKYC, setSelectedUserKYC] = useState<UserProfile | null>(null);
@@ -789,6 +801,11 @@ export default function AdminDashboard() {
     return !isHiddenAdminAccount(txUser?.email || tx.userEmail);
   });
 
+  const scopedAuditTransactions =
+    activeTab === "trade"
+      ? visibleTransactions.filter((tx) => tx.type === "trade")
+      : visibleTransactions.filter((tx) => tx.type !== "trade");
+
   return (
     <div className="container mx-auto px-4 py-12 max-w-7xl text-slate-100">
       <div className="flex flex-col md:flex-row gap-6 items-center justify-between mb-12">
@@ -804,19 +821,25 @@ export default function AdminDashboard() {
           </div>
         </div>
         
-        <div className="flex flex-wrap bg-[#131B2E] border border-white/[0.08] p-1.5 rounded-2xl shadow-inner">
-          {(["users", "transactions", "support", "news", "settings"] as const).map((tab) => (
+        <div className="w-full md:w-auto grid grid-cols-5 md:flex bg-[#131B2E] border border-white/[0.08] p-1.5 rounded-2xl shadow-inner gap-1">
+          {([
+            { id: "home", label: "Home" },
+            { id: "markets", label: "Markets" },
+            { id: "trade", label: "Trade" },
+            { id: "asset", label: "Asset" },
+            { id: "you", label: "You" },
+          ] as const).map((tab) => (
             <button
-              key={tab}
-              onClick={() => setActiveTab(tab)}
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
               className={cn(
-                "px-6 sm:px-8 py-3 rounded-[1.15rem] text-sm font-black capitalize transition-all",
-                activeTab === tab
+                "px-2 sm:px-6 py-3 rounded-[1.15rem] text-xs sm:text-sm font-black transition-all whitespace-nowrap text-center",
+                activeTab === tab.id
                   ? "bg-gradient-to-r from-[#F59E0B] to-[#FBBF24] text-[#0B101D] shadow-lg"
                   : "text-slate-400 hover:text-white"
               )}
             >
-              {tab}
+              {tab.label}
             </button>
           ))}
         </div>
@@ -824,7 +847,43 @@ export default function AdminDashboard() {
 
       <div className="grid grid-cols-1 gap-8">
         
-        {activeTab === "users" && (
+        {activeTab === "markets" && (
+          <div className="bg-[#131B2E] border border-white/[0.08] rounded-[2.5rem] p-6 sm:p-10 shadow-2xl space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <div className="p-3 bg-[#0D2524] border border-[#22C58B]/20 rounded-2xl">
+                  <TrendingUp className="w-8 h-8 text-[#22C58B]" />
+                </div>
+                <div>
+                  <h3 className="text-2xl font-black text-white tracking-tight">Live Markets</h3>
+                  <p className="text-slate-400 font-medium text-sm">Real-time instrument monitoring.</p>
+                </div>
+              </div>
+              <div className="flex overflow-x-auto no-scrollbar gap-2 p-1 bg-[#0B101D] border border-white/[0.08] rounded-2xl">
+                {ADMIN_MARKET_SYMBOLS.map((item) => (
+                  <button
+                    key={item.symbol}
+                    type="button"
+                    onClick={() => setSelectedMarketSymbol(item.symbol)}
+                    className={cn(
+                      "px-4 py-2 rounded-xl text-xs font-black tracking-wider transition-all whitespace-nowrap shrink-0",
+                      selectedMarketSymbol === item.symbol
+                        ? "bg-gradient-to-r from-[#F59E0B] to-[#FBBF24] text-[#0B101D] shadow-md"
+                        : "text-slate-400 hover:text-white"
+                    )}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="h-[520px] rounded-2xl border border-white/[0.08] overflow-hidden bg-[#0B101D]">
+              <TradingViewWidget symbol={selectedMarketSymbol} />
+            </div>
+          </div>
+        )}
+
+        {activeTab === "home" && (
           <div className="space-y-8">
             <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center justify-between">
               <div className="relative max-w-md w-full group">
@@ -963,7 +1022,7 @@ export default function AdminDashboard() {
                               <button 
                                 onClick={() => {
                                   setSelectedUserChat(u.id);
-                                  setActiveTab("support");
+                                  setActiveTab("you");
                                 }}
                                 className="p-3 bg-[#1A233A] hover:bg-[#22C58B] text-[#22C58B] hover:text-[#0B101D] border border-white/[0.08] rounded-xl transition-all"
                                 title="Contact User"
@@ -1014,7 +1073,7 @@ export default function AdminDashboard() {
           </div>
         )}
 
-        {activeTab === "transactions" && (
+        {(activeTab === "trade" || activeTab === "asset") && (
           <div className="bg-[#131B2E] border border-white/[0.08] rounded-[2.5rem] p-6 sm:p-10 shadow-2xl">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-12 gap-6">
               <div className="flex items-center gap-4">
@@ -1022,8 +1081,14 @@ export default function AdminDashboard() {
                   <TrendingUp className="w-8 h-8 text-[#22C58B]" />
                 </div>
                 <div>
-                  <h3 className="text-2xl font-black text-white tracking-tight">Audit Log</h3>
-                  <p className="text-slate-400 font-medium text-sm">Monitor and verify all system movements.</p>
+                  <h3 className="text-2xl font-black text-white tracking-tight">
+                    {activeTab === "trade" ? "Trade Audit Log" : "Asset Audit Log"}
+                  </h3>
+                  <p className="text-slate-400 font-medium text-sm">
+                    {activeTab === "trade"
+                      ? "Monitor and verify trade executions."
+                      : "Monitor and verify deposits and withdrawals."}
+                  </p>
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-3">
@@ -1081,11 +1146,11 @@ export default function AdminDashboard() {
                 </div>
               </div>
             </div>
-            {visibleTransactions.length === 0 ? (
+            {scopedAuditTransactions.length === 0 ? (
               <div className="text-center py-24 text-slate-500 italic font-medium">No system entries found in this vector.</div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                {visibleTransactions.map((tx) => {
+                {scopedAuditTransactions.map((tx) => {
                   const txUser = users.find(u => u.id === tx.userId);
                   const withdrawAddress = getWithdrawalAddress(tx.details);
                   const withdrawNetwork = getWithdrawalNetwork(tx.details);
@@ -1244,7 +1309,7 @@ export default function AdminDashboard() {
           </div>
         )}
 
-        {activeTab === "support" && (
+        {activeTab === "you" && (
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 min-h-[700px]">
             {/* User List */}
             <div className="lg:col-span-1 bg-[#131B2E] border border-white/[0.08] rounded-[2.5rem] overflow-hidden flex flex-col shadow-2xl">
@@ -1390,119 +1455,7 @@ export default function AdminDashboard() {
           </div>
         )}
 
-        {activeTab === "news" && (
-          <div className="space-y-8">
-            <div className="bg-[#131B2E] border border-white/[0.08] rounded-[2.5rem] p-8 sm:p-10 shadow-2xl">
-              <h3 className="text-2xl font-black text-white tracking-tight mb-8">Post Global News</h3>
-              <form onSubmit={handlePostNews} className="space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-2">
-                    <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Headline</label>
-                    <input 
-                      type="text"
-                      required
-                      className="w-full bg-[#0B101D] border border-white/[0.1] rounded-xl py-3 px-4 text-sm text-white placeholder:text-slate-600 focus:border-[#22C58B] outline-none font-medium"
-                      placeholder="e.g. Bitcoin Hits New All-Time High"
-                      value={newsTitle}
-                      onChange={(e) => setNewsTitle(e.target.value)}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Summary (Short)</label>
-                    <input 
-                      type="text"
-                      className="w-full bg-[#0B101D] border border-white/[0.1] rounded-xl py-3 px-4 text-sm text-white placeholder:text-slate-600 focus:border-[#22C58B] outline-none font-medium"
-                      placeholder="Brief overview of the news"
-                      value={newsSummary}
-                      onChange={(e) => setNewsSummary(e.target.value)}
-                    />
-                  </div>
-                </div>
-                
-                <div className="space-y-2">
-                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Article Content</label>
-                  <textarea 
-                    required
-                    rows={4}
-                    className="w-full bg-[#0B101D] border border-white/[0.1] rounded-xl py-3 px-4 text-sm text-white placeholder:text-slate-600 focus:border-[#22C58B] outline-none font-medium resize-none"
-                    placeholder="Full news content..."
-                    value={newsContent}
-                    onChange={(e) => setNewsContent(e.target.value)}
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Featured Image</label>
-                  <div className="flex items-center gap-4">
-                    <input 
-                      type="file"
-                      accept="image/*"
-                      onChange={handleNewsImageChange}
-                      className="hidden"
-                      id="news-img-upload"
-                    />
-                    <label 
-                      htmlFor="news-img-upload"
-                      className="flex items-center justify-center gap-3 bg-[#0B101D] border-2 border-dashed border-white/[0.12] rounded-xl py-4 px-6 text-slate-400 hover:border-[#22C58B]/50 hover:bg-[#1A233A] transition-all cursor-pointer flex-1"
-                    >
-                      {newsImageUrl ? (
-                        <div className="flex items-center gap-3 text-[#22C58B]">
-                          <CheckCircle2 className="w-5 h-5" />
-                          <span className="text-xs font-bold uppercase">Image Loaded</span>
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-2">
-                          <TrendingUp className="w-4 h-4" />
-                          <span className="text-xs font-bold">Upload Banner (Max 1MB)</span>
-                        </div>
-                      )}
-                    </label>
-                    {newsImageUrl && (
-                      <div className="w-20 h-20 rounded-xl overflow-hidden border border-white/[0.1]">
-                        <img src={newsImageUrl} referrerPolicy="no-referrer" className="w-full h-full object-cover" />
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <button 
-                  type="submit"
-                  disabled={isPostingNews}
-                  className="w-full bg-gradient-to-r from-[#F59E0B] to-[#FBBF24] hover:brightness-105 disabled:opacity-50 text-[#0B101D] font-black py-4 rounded-xl transition-all shadow-lg active:scale-95 uppercase tracking-widest text-xs"
-                >
-                  {isPostingNews ? "Propagating News..." : "Release Article"}
-                </button>
-              </form>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {newsList.map((news) => (
-                <div key={news.id} className="bg-[#131B2E] border border-white/[0.08] rounded-[2rem] overflow-hidden shadow-lg hover:border-white/[0.15] transition-all group">
-                  {news.imageUrl && (
-                    <div className="h-48 overflow-hidden">
-                      <img src={news.imageUrl} referrerPolicy="no-referrer" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
-                    </div>
-                  )}
-                  <div className="p-6">
-                    <h4 className="font-black text-white leading-tight mb-2 line-clamp-2">{news.title}</h4>
-                    <p className="text-xs text-slate-400 font-medium line-clamp-3 mb-4">{news.summary}</p>
-                    <div className="flex justify-between items-center pt-4 border-t border-white/[0.06]">
-                      <span className="text-[10px] font-bold text-slate-500 uppercase">{news.createdAt?.toDate?.()?.toLocaleDateString()}</span>
-                      <button 
-                        onClick={() => handleDeleteNews(news.id, news.title)}
-                        className="text-[#FB7185] hover:text-rose-400 p-2"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {activeTab === "settings" && (
+        {activeTab === "you" && (
           <div className="space-y-10 max-w-4xl">
             {/* Admin Security & Password Change Card */}
             <div className="bg-[#131B2E] border border-white/[0.08] rounded-[2.5rem] p-8 sm:p-12 shadow-2xl">
@@ -1613,6 +1566,11 @@ export default function AdminDashboard() {
               </form>
             </div>
 
+          </div>
+        )}
+
+        {activeTab === "asset" && (
+          <div className="space-y-10 max-w-4xl">
             {/* Protocol Gateways Card */}
             <div className="bg-[#131B2E] border border-white/[0.08] rounded-[2.5rem] p-8 sm:p-12 shadow-2xl">
               <div className="flex items-center gap-6 mb-12">
@@ -1646,7 +1604,11 @@ export default function AdminDashboard() {
                 </button>
               </div>
             </div>
+          </div>
+        )}
 
+        {activeTab === "you" && (
+          <div className="space-y-10 max-w-4xl">
             {/* Database Integrity & Privacy Sync Card */}
             <div className="bg-[#131B2E] border border-white/[0.08] rounded-[2.5rem] p-8 sm:p-12 shadow-2xl">
               <div className="flex items-center gap-6 mb-12">
